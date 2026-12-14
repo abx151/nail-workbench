@@ -229,4 +229,6 @@ A：只发给你配置的火山方舟接口。生成结果存在本地 `web/jobs
 
 ## License
 
-MIT
+**PolyForm Noncommercial License 1.0.0** —— 可用于个人、学习、研究、非营利等非商业用途；**禁止商用**。
+
+详见 `LICENSE` 或 <https://polyformproject.org/licenses/noncommercial/1.0.0>
