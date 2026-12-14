@@ -1,0 +1,8 @@
+# Python 侧依赖（图像分割 / 合成 / 调色）
+# 建议 Python 3.11 或 3.12
+
+numpy>=1.26
+opencv-python>=4.9
+Pillow>=10.2
+scipy>=1.12
+mediapipe>=0.10.14

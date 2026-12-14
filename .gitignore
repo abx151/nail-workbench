@@ -1,0 +1,45 @@
+# 密钥与本地配置（绝不提交）
+config.json
+config.backup-*.json
+*.key
+.env
+
+# 模型权重（体积大，按 README 自行下载）
+*.pth
+*.pt
+*.onnx
+*.task
+models/
+
+# Python 依赖与缓存
+pylibs_mp/
+pylibs_sam2/
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# 运行时产物
+web/jobs/
+web/uploads/
+out/
+output/
+lab/
+temp/
+*.log
+
+# 浏览器配置（含登录态）
+browser_profile/
+ref_repo/
+
+# 编辑器 / 系统
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# 服务日志
+*.err
+web/server.log
+web/server.err
+

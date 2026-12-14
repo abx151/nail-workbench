@@ -1,0 +1,11 @@
+{
+  "ark": {
+    "apiKey": "在这里填你的火山方舟 API Key",
+    "baseUrl": "https://ark.cn-beijing.volces.com/api/v3",
+    "model": "doubao-seedream-5-5-261028",
+    "size": "2K",
+    "watermark": false,
+    "visionModel": "doubao-seed-2-1-lite-260915"
+  },
+  "provider": "ark"
+}
