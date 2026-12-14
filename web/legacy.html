@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+<title>美甲试甲工作台</title>
+<style>
+  :root{
+    --bg:#faf7f5; --card:#fff; --line:#eadfd8; --ink:#3b2f2a; --sub:#8a7a72;
+    --pink:#e8a0a8; --pink-d:#d4808a; --ok:#4c9a72; --warn:#c9803f;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    padding:16px 14px 60px;max-width:720px;margin:0 auto}
+  h1{font-size:22px;margin:6px 0 4px;letter-spacing:.5px}
+  .sub{color:var(--sub);font-size:13px;margin-bottom:18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+  .step{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;margin-bottom:12px}
+  .num{width:22px;height:22px;border-radius:50%;background:var(--pink);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-size:12px}
+  .zone{position:relative;border:1.5px dashed var(--line);border-radius:14px;padding:22px 12px;
+    text-align:center;color:var(--sub);font-size:13px;cursor:pointer;background:#fdfbfa;transition:.15s}
+  .zone:hover{border-color:var(--pink);background:#fff8f7}
+  .zone.has{padding:0;border-style:solid;overflow:hidden}
+  .zone img{display:block;width:100%;max-height:220px;object-fit:cover}
+  .zone .tag{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.55);color:#fff;
+    font-size:11px;padding:3px 8px;border-radius:20px}
+  .zone .hint{font-size:12px;color:var(--sub);margin-top:6px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  textarea{width:100%;min-height:88px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;
+    font-size:13px;line-height:1.6;resize:vertical;font-family:inherit;color:var(--ink);background:#fdfbfa}
+  .lens{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:13px}
+  .lenslab{color:var(--sub)}
+  .lensbtn{padding:6px 12px;border-radius:20px;border:1px solid var(--line);background:#fff;color:var(--sub);font-size:12px;cursor:pointer;font-family:inherit}
+  .lensbtn.on{background:#eef3ff;border-color:#b9cdf7;color:#33518f;font-weight:600}
+  .tags{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+  .tagb{font-size:12px;padding:6px 11px;border-radius:20px;border:1px solid var(--line);
+    background:#fff;color:var(--sub);cursor:pointer;user-select:none}
+  .tagb.on{background:var(--pink);border-color:var(--pink);color:#fff}
+  button.go{width:100%;padding:15px;border:0;border-radius:14px;background:var(--pink-d);color:#fff;
+    font-size:16px;font-weight:600;margin-top:14px;cursor:pointer;letter-spacing:1px}
+  button.go:disabled{background:#d9c9c5;cursor:not-allowed}
+  .status{margin-top:12px;font-size:13px;color:var(--sub);text-align:center;min-height:20px}
+  .result{display:none}
+  .result.show{display:block}
+  .imgs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .imgs figure{margin:0}
+  .imgs img{width:100%;border-radius:12px;display:block;border:1px solid var(--line)}
+  .imgs figcaption{font-size:12px;color:var(--sub);text-align:center;margin-top:6px}
+  .rep{font-size:12px;color:var(--sub);margin-top:12px;line-height:1.7;
+    background:#f7f2ef;border-radius:10px;padding:10px 12px}
+  .rep b{color:var(--ink)}
+  a.dl{display:block;text-align:center;margin-top:12px;padding:13px;border-radius:12px;
+    background:var(--ok);color:#fff;text-decoration:none;font-weight:600}
+  .foot{color:var(--sub);font-size:11px;text-align:center;margin-top:22px;line-height:1.7}
+  .engine{display:inline-block;font-size:12px;padding:5px 12px;border-radius:20px;
+    background:#eef6f1;color:#3d7a5c;border:1px solid #cfe7d9;margin-bottom:12px}
+  .engine.warn{background:#fdf3e8;color:#a2662a;border-color:#f2ddc4}
+  .keybox{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:12px}
+  .keyrow{display:flex;gap:8px}
+  .keyrow input{flex:1;border:1px solid var(--line);border-radius:9px;padding:9px 11px;font-size:13px;font-family:inherit}
+  .keyrow button{padding:9px 16px;border:0;border-radius:9px;background:var(--pink-d);color:#fff;font-size:13px;cursor:pointer}
+  .keyhint{font-size:11px;color:var(--sub);margin-top:7px}
+  .modes{display:flex;gap:8px;margin-bottom:14px}
+  .mode{flex:1;padding:11px 8px;border-radius:12px;border:1px solid var(--line);background:#fff;
+    color:var(--sub);font-size:13px;cursor:pointer;font-family:inherit}
+  .mode.on{background:var(--pink);border-color:var(--pink);color:#fff;font-weight:600}
+</style>
+</head>
+<body>
+  <h1>美甲试甲工作台</h1>
+  <div class="sub">手部照片 × 美甲款式，AI 一键生成上手效果 · <a href="/manual" style="color:#c77;">手动点选/标注</a></div>
+
+  <div class="engine" id="engine">检测中…</div>
+
+  <div class="keybox" id="keybox" style="display:none">
+    <div class="keyrow">
+      <input id="arkKey" type="text" placeholder="粘贴火山方舟 API Key（即梦）" />
+      <button id="saveKey">保存</button>
+    </div>
+    <div class="keyhint">火山引擎控制台 → 火山方舟 → API Key 管理 → 新建</div>
+  </div>
+
+  <div class="modes">
+    <button class="mode on" data-m="auto">自动生成（豆包）</button>
+    <button class="mode" data-m="manual">手动调色（豆包结果已下载）</button>
+  </div>
+
+  <div class="card">
+    <div class="step"><span class="num">1</span>上传素材（手部照片 + 美甲款式）</div>
+    <div class="grid2">
+      <div>
+        <div class="zone" id="zHand" data-k="hand">
+          <div class="t">点击或拖入手部照片</div>
+          <div class="hint">建议自然光、五指张开、甲面清晰</div>
+          <input type="file" accept="image/*" hidden />
+        </div>
+      </div>
+      <div>
+        <div class="zone" id="zRef" data-k="ref">
+          <div class="t" id="refTitle">点击或拖入美甲款式图</div>
+          <div class="hint" id="refHint">款式、花色、甲型清晰可辨</div>
+          <input type="file" accept="image/*" hidden />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="promptCard">
+    <div class="step"><span class="num">2</span>款式类型（决定甲型与质地的写法）</div>
+    <div class="lens">
+      <span class="lenslab">类型：</span>
+      <button class="lensbtn" data-type="general">渐变/实色</button>
+      <button class="lensbtn on" data-type="jelly">果冻/装饰</button>
+      <button class="lensbtn" data-type="french">法式/珍珠</button>
+    </div>
+    <label class="simplelab"><input type="checkbox" id="simpleChk" checked> 极简提示词（果冻/装饰款推荐，一句话就够）</label>
+    <textarea id="prompt"></textarea>
+    <div class="tags" id="tags"></div>
+  </div>
+
+  <div class="card">
+    <div class="step"><span class="num">3</span>生成</div>
+    <button class="go" id="go">开始生成</button>
+    <div class="status" id="status"></div>
+  </div>
+
+  <div class="card result" id="result">
+    <div class="step"><span class="num">✓</span>结果</div>
+    <div class="imgs">
+      <figure><img id="imgOrig" /><figcaption>原图</figcaption></figure>
+      <figure><img id="imgFinal" /><figcaption id="capFinal">成品</figcaption></figure>
+    </div>
+    <div class="rep" id="rep"></div>
+    <a class="dl" id="dl" download="tryon.png">下载效果图</a>
+  </div>
+
+  <div class="foot">
+    直出原图 · 不做合成<br/>
+    仅供试戴参考，最终效果以实际制作为准
+  </div>
+
+<script>
+function refreshEngine() {
+  fetch("/api/config").then(r => r.json()).then(c => {
+    const el = document.getElementById("engine");
+    const kb = document.getElementById("keybox");
+    const autoBtn = document.querySelector('.mode[data-m="auto"]');
+    if (c.engine === "ark") {
+      el.textContent = "出图引擎：即梦 " + (c.model || "");
+      el.className = "engine";
+      kb.style.display = "none";
+      if (autoBtn) autoBtn.textContent = "自动生成（即梦）";
+    } else {
+      el.textContent = "出图引擎：豆包网页（填了即梦 Key 后自动切换）";
+      el.className = "engine warn";
+      kb.style.display = "block";
+      if (autoBtn) autoBtn.textContent = "自动生成（豆包网页）";
+    }
+  }).catch(() => {});
+}
+refreshEngine();
+document.getElementById("saveKey").addEventListener("click", async () => {
+  const k = document.getElementById("arkKey").value.trim();
+  if (!k) return;
+  const btn = document.getElementById("saveKey");
+  btn.disabled = true; btn.textContent = "保存中";
+  try {
+    const r = await fetch("/api/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ apiKey: k }) });
+    const j = await r.json();
+    if (j.hasKey) { btn.textContent = "已保存"; refreshEngine(); }
+    else { btn.textContent = "保存失败"; btn.disabled = false; }
+  } catch (e) { btn.textContent = "保存失败"; btn.disabled = false; }
+});
+
+const NEG = ["不要美化手指","不要磨皮","不要美白","保持皮肤纹理","不改手型与肤色","保持背景与光线"];
+const BASE_PROMPT = `图1 是顾客的手。图2 是顾客想要的美甲款式。
+
+把图2 的美甲做到图1 的手上：甲型、长度、底色、渐变、装饰，全部以图2 为准。
+
+图1 只提供两样东西：这只手的样子，和拍照的环境。
+所以，图1 的肤色、光影、皮肤纹理、背景、构图要保持原样——不许美白、不许磨皮、不许提亮、不许重新打光。
+
+五片指甲都要做，不能漏。图2 没有的装饰不要自己加。`;
+
+const state = { hand: null, ref: null, neg: new Set(NEG), type: "jelly", simple: true };
+const $ = id => document.getElementById(id);
+
+// 分类型提示词（实测：果冻款用极简最好，其余两款要带规格）
+const MINIMAL = "把图2 的美甲做到图1 的手上。";
+
+const TYPE_BLOCK = {
+  general: `【甲型】按图2 的甲型和长度，五片形状一致。
+【质地】底色、渐变方向、光泽按图2 原样，不要发灰发白。
+【光泽】真实甲油那种细腻的纵向反光，不要大面积白色高光。`,
+  jelly: `【甲型】长杏仁甲：甲面修长，指尖略收窄成圆尖，每片超出指尖约 5 毫米，五片长度和形状要一致。
+【底色】暖调裸色，半透明果冻质地，能透出底下甲床的粉色，不要发灰、不要发白、不要涂成不透明实色。
+【光泽】真实甲油那种细腻的纵向反光，不要大面积白色高光。`,
+  french: `【甲型】按图2 的甲型和长度，五片形状一致。
+【法式边】甲尖一条干净的奶白色弧形边，边界清晰、粗细均匀，不要糊。
+【珍珠】沿法式边排一排小珍珠，大小一致、颗颗分明，不要连成一条白线。
+【质地】底色半透明裸粉，能透出甲床。`
+};
+
+function buildPrompt(){
+  // 果冻/装饰款：极简一句话（实测比长提示词效果好，皮肤改动更小）
+  if (state.type === "jelly" && state.simple) return MINIMAL;
+  const neg = [...state.neg].join("、");
+  return BASE_PROMPT + "\n\n" + (TYPE_BLOCK[state.type] || TYPE_BLOCK.general)
+    + (neg ? `\n\n负面要求：${neg}。` : "");
+}
+
+$("prompt").value = buildPrompt();
+document.querySelectorAll(".lensbtn").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".lensbtn").forEach(x => x.classList.remove("on"));
+  b.classList.add("on");
+  state.type = b.dataset.type;
+  if (!$("prompt").dataset.edited) $("prompt").value = buildPrompt();
+}));
+document.addEventListener("change", e => {
+  if (e.target && e.target.id === "simpleChk") {
+    state.simple = e.target.checked;
+    $("prompt").dataset.edited = "";
+    $("prompt").value = buildPrompt();
+  }
+});
+$("tags").innerHTML = NEG.map(n => `<span class="tagb on" data-t="${n}">${n}</span>`).join("");
+$("tags").addEventListener("click", e => {
+  const t = e.target.closest(".tagb"); if(!t) return;
+  const k = t.dataset.t;
+  if (state.neg.has(k)) { state.neg.delete(k); t.classList.remove("on"); }
+  else { state.neg.add(k); t.classList.add("on"); }
+  if (!$("prompt").dataset.edited) $("prompt").value = buildPrompt();
+});
+$("prompt").addEventListener("input", () => $("prompt").dataset.edited = "1");
+
+function bindZone(id){
+  const z = $(id), input = z.querySelector("input");
+  z.addEventListener("click", () => input.click());
+  input.addEventListener("change", () => input.files[0] && loadFile(z, input.files[0]));
+  z.addEventListener("dragover", e => { e.preventDefault(); z.style.borderColor = "#e8a0a8"; });
+  z.addEventListener("dragleave", () => { z.style.borderColor = ""; });
+  z.addEventListener("drop", e => {
+    e.preventDefault(); z.style.borderColor = "";
+    const f = e.dataTransfer.files[0]; if (f) loadFile(z, f);
+  });
+}
+function loadFile(zone, file){
+  const reader = new FileReader();
+  reader.onload = () => {
+    const key = zone.dataset.k;
+    state[key] = { data: reader.result, name: file.name };
+    zone.classList.add("has");
+    zone.innerHTML = `<span class="tag">${key==="hand"?"手部照片":"美甲款式"}</span><img src="${reader.result}" />`;
+    checkReady();
+  };
+  reader.readAsDataURL(file);
+}
+bindZone("zHand"); bindZone("zRef");
+
+function checkReady(){ $("go").disabled = !(state.hand && state.ref); }
+checkReady();
+
+let mode = "auto";
+document.querySelectorAll(".mode").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".mode").forEach(x => x.classList.remove("on"));
+  b.classList.add("on");
+  mode = b.dataset.m;
+  if (mode === "manual") {
+    $("promptCard").style.display = "none";
+    $("refTitle").textContent = "点击或拖入豆包出图";
+    $("refHint").textContent = "在豆包里点击下载的原图";
+    $("go").textContent = "开始调色";
+  } else {
+    $("promptCard").style.display = "";
+    $("refTitle").textContent = "点击或拖入美甲款式图";
+    $("refHint").textContent = "款式、花色、甲型清晰可辨";
+    $("go").textContent = "开始生成";
+  }
+  state.ref = null;
+  const z = $("zRef");
+  z.classList.remove("has");
+  z.innerHTML = `<div class="t">${$("refTitle").textContent}</div><div class="hint">${$("refHint").textContent}</div><input type="file" accept="image/*" hidden />`;
+  bindZone("zRef");
+  checkReady();
+}));
+
+$("go").addEventListener("click", async () => {
+  const btn = $("go");
+  btn.disabled = true;
+  $("status").textContent = "提交中…";
+  $("result").classList.remove("show");
+  try {
+    const url = mode === "auto" ? "/api/generate" : "/api/match";
+    const payload = mode === "auto"
+      ? { hand: state.hand.data, ref: state.ref.data, prompt: $("prompt").value }
+      : { hand: state.hand.data, gen: state.ref.data };
+    const r = await fetch(url, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || "提交失败");
+    poll(j.id);
+  } catch (e) {
+    $("status").textContent = "失败：" + e.message;
+    btn.disabled = false;
+  }
+});
+
+async function poll(id){
+  const t0 = Date.now();
+  while (Date.now() - t0 < 8 * 60 * 1000) {
+    await new Promise(r => setTimeout(r, 3000));
+    const r = await fetch("/api/status?id=" + id);
+    const j = await r.json();
+    $("status").textContent = j.msg || j.state;
+    if (j.state === "done") { showResult(id, j.report, j.composed); return; }
+    if (j.state === "error") { $("status").textContent = "出错了：" + j.msg; $("go").disabled = false; return; }
+  }
+  $("status").textContent = "超时了";
+  $("go").disabled = false;
+}
+
+function showResult(id, report, composed){
+  document.getElementById("capFinal").textContent = composed ? "成品（只贴指甲，皮肤为原图）" : "成品（整体调色）";
+  $("imgOrig").src = "/api/img?id=" + id + "&name=hand.jpg";
+  $("imgFinal").src = "/api/img?id=" + id + "&name=final.png&t=" + Date.now();
+  $("dl").href = "/api/img?id=" + id + "&name=final.png";
+  let html = "";
+  if (report && report.before && report.after) {
+    html = `豆包原图：亮度差 <b>${report.before.dL > 0 ? "+" : ""}${report.before.dL}</b>，饱和度差 <b>${report.before.dS}</b><br/>
+            调色后：亮度差 <b>${report.after.dL > 0 ? "+" : ""}${report.after.dL}</b>，饱和度差 <b>${report.after.dS}</b>`;
+  }
+  $("rep").innerHTML = html || "完成";
+  $("result").classList.add("show");
+  $("status").textContent = "完成";
+  $("go").disabled = false;
+  $("result").scrollIntoView({ behavior: "smooth" });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,635 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>标注</title>
+<link rel="manifest" href="/manifest.webmanifest" />
+<meta name="theme-color" content="#f6efea" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+  }
+</script>
+<style>
+  :root{ --ink:#1d1d1f; --sub:#86868b; --line:#e6e6e8; --accent:#b06a5e; }
+  *{box-sizing:border-box}
+  body{
+    margin:0;background:#fff;color:var(--ink);
+    font:15px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:900px;margin:0 auto;padding:24px 20px 60px}
+  header{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+  h1{font-size:17px;font-weight:600;margin:0}
+  .nav{display:flex;gap:16px;font-size:13px}
+  .nav a,.nav button{
+    color:var(--sub);background:none;border:0;font:inherit;cursor:pointer;padding:0;text-decoration:none;
+  }
+  .nav a:hover,.nav button:hover{color:var(--ink)}
+  .nav button:disabled{color:#c9c9cc;cursor:default}
+
+  .stage{
+    border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fafafa;
+    display:flex;align-items:center;justify-content:center;min-height:420px;position:relative;
+    transition:border-color .15s,background .15s;
+  }
+  .stage.over{border-color:var(--accent);background:#fdf9f8}
+  .stagex{
+    position:absolute;top:10px;right:10px;width:24px;height:24px;border-radius:50%;
+    background:rgba(0,0,0,.45);color:#fff;font-size:14px;line-height:24px;text-align:center;
+    cursor:pointer;display:none;
+  }
+  .stage:hover .stagex{display:block}
+  .btn.over{border-color:var(--accent);color:var(--accent)}
+
+  .zoombar{
+    position:absolute;right:12px;bottom:12px;display:flex;align-items:center;gap:2px;
+    background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:9px;
+    padding:3px;font-size:12px;color:var(--sub);
+  }
+  .zoombar button{
+    width:26px;height:26px;border:0;background:none;color:var(--ink);font:14px inherit;
+    cursor:pointer;border-radius:6px;
+  }
+  .zoombar button:hover{background:#f2f2f4}
+  .zoombar span{min-width:42px;text-align:center;font-variant-numeric:tabular-nums}
+
+  .board{display:flex;gap:12px;align-items:flex-start}
+  .board .stage{flex:1;min-width:0}
+  .refbox{
+    flex:0 0 128px;width:128px;aspect-ratio:3/4;border:1px solid var(--line);border-radius:12px;
+    background:#fafafa;display:flex;align-items:center;justify-content:center;position:relative;
+    overflow:hidden;cursor:pointer;color:var(--sub);font-size:12px;transition:border-color .15s,background .15s;
+  }
+  .refbox:hover{border-color:#d6d6d9}
+  .refbox.over{border-color:var(--accent);background:#fdf9f8}
+  .refbox.has .refph{display:none}
+  .refbox img{width:100%;height:100%;object-fit:cover;display:none}
+  .refbox.has img{display:block}
+  .refbox .refx{
+    position:absolute;top:6px;right:6px;width:20px;height:20px;border-radius:50%;
+    background:rgba(0,0,0,.45);color:#fff;font-size:12px;line-height:20px;text-align:center;
+    display:none;
+  }
+  .refbox.has:hover .refx{display:block}
+  @media (max-width:720px){
+    .board{flex-direction:column}
+    .refbox{flex:0 0 auto;width:100%;aspect-ratio:auto;height:84px}
+    .refbox img{object-fit:contain}
+  }
+  canvas{max-width:100%;height:auto;display:block;cursor:crosshair;touch-action:none}
+  .empty{color:var(--sub);font-size:13px;padding:80px 0}
+
+  .bar{display:flex;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap}
+  .bar .sp{flex:1}
+  .btn{
+    padding:9px 16px;border:1px solid var(--line);border-radius:9px;background:#fff;
+    color:var(--ink);font:inherit;font-size:13px;cursor:pointer;
+  }
+  .btn:hover{background:#fafafa}
+  .btn.primary{background:var(--ink);border-color:var(--ink);color:#fff}
+  .btn.primary:disabled{background:#d8d8da;border-color:#d8d8da;cursor:default}
+  .btn:disabled{color:#c9c9cc;cursor:default}
+
+  .tune{display:none;align-items:center;gap:18px;margin-top:14px;font-size:12px;color:var(--sub)}
+  .tune.on{display:flex}
+  .tune label{display:flex;align-items:center;gap:8px;flex:1}
+  input[type=range]{flex:1;accent-color:var(--accent)}
+  .num{color:var(--ink);min-width:38px;text-align:right;font-variant-numeric:tabular-nums}
+
+  .msg{font-size:13px;color:var(--sub);margin-top:12px;min-height:18px}
+  .msg.ok{color:#3f7d5a}
+  .out{margin-top:18px;display:none}
+  .out.on{display:block}
+  .out img{width:100%;border-radius:12px;display:block;background:#fafafa}
+  .dl{
+    display:block;text-align:center;margin-top:12px;padding:11px;border:1px solid var(--line);
+    border-radius:10px;color:var(--ink);text-decoration:none;font-size:14px;
+  }
+  .dl:hover{background:#fafafa}
+  .acts{display:flex;gap:8px;margin-top:12px}
+  .acts .dl{flex:1;margin-top:0}
+  .acts .btn{flex:0 0 auto;padding:11px 20px}
+  @media (max-width:720px){
+    .wrap{padding:14px 12px 48px}
+    header{margin-bottom:14px}
+    header h1{font-size:18px}
+    .nav{gap:12px;font-size:12px}
+    /* 竖排时必须 stretch，否则每个块只占内容宽度 */
+    .board{flex-direction:column;align-items:stretch;margin-left:-12px;margin-right:-12px}
+    .board .stage{width:100%}
+    .stage{min-height:auto;padding:0;background:#fafafa;border-radius:0;border-left:0;border-right:0}
+    .refbox{width:100%;height:150px}
+    .refbox img{object-fit:cover}
+    .bar{margin-top:10px;gap:8px}
+    /* 数值字号扩大到原来的两倍（12px → 24px） */
+    .num{font-size:24px;min-width:72px;line-height:1.1}
+  }
+  @media (max-width:560px){
+    .stage{min-height:auto}
+    .tune{flex-wrap:wrap;gap:10px}
+    .tune label{flex:1 1 100%}
+    .acts .btn{flex:1 1 auto;padding:11px 14px}
+    .btn.primary{flex:1 1 100%}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>手动点选</h1>
+    <nav class="nav">
+      <button id="save" disabled>导出</button>
+      <a href="/direct">自动出图</a>
+    </nav>
+  </header>
+
+  <div class="board">
+    <div class="stage">
+      <span class="empty" id="empty">拖一张手照进来</span>
+      <canvas id="cv" width="0" height="0"></canvas>
+      <span class="stagex" id="stageClear" title="删除手照">×</span>
+      <div class="zoombar">
+        <button id="zOut" title="缩小">−</button>
+        <span id="zPct">100%</span>
+        <button id="zIn" title="放大">＋</button>
+        <button id="zFit" title="回到全图">⌂</button>
+      </div>
+    </div>
+
+    <div class="refbox" id="refBox" title="款式图">
+      <span class="refph">款式</span>
+      <img id="refThumb" />
+      <span class="refx" id="refClear">×</span>
+    </div>
+  </div>
+
+  <div class="tune" id="tune">
+    <label>长 <input type="range" id="len" min="8" max="500" value="40"><span class="num" id="vLen">—</span></label>
+    <label>宽 <input type="range" id="wid" min="5" max="300" value="26"><span class="num" id="vWid">—</span></label>
+    <label>角 <input type="range" id="ang" min="-180" max="180" value="0"><span class="num" id="vAng">—</span></label>
+  </div>
+
+  <div class="bar">
+    <button class="btn" id="pickHand">手照</button>
+    <button class="btn" id="pickRef">款式</button>
+    <select id="lenSel" title="指甲长度档位">
+      <option value="1.8">短</option>
+      <option value="2.2" selected>中</option>
+      <option value="2.6">长</option>
+    </select>
+    <button class="btn" id="delSel" style="display:none">删除选中</button>
+    <span class="sp"></span>
+    <button class="btn primary" id="gen" disabled>生成</button>
+  </div>
+
+  <div class="msg" id="msg"></div>
+  <div class="out" id="out">
+    <img id="result" />
+    <div class="acts">
+      <a class="dl" id="dl" download="试甲.png">下载</a>
+    </div>
+  </div>
+
+  <input type="file" id="fileHand" accept="image/*" hidden />
+  <input type="file" id="fileRef" accept="image/*" hidden />
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d');
+let img = null, scale = 1;
+let ellipses = [], sel = -1, drag = null;
+let refData = null;
+let zoom = 1, ox = 0, oy = 0;      // 视图变换（canvas 像素）
+let est = [];                       // 服务器估算的指甲位置
+let handSrc = null;                 // 当前手照（用于估算）
+
+/* ---- 图片 ---- */
+function fitCanvas(){
+  // 手机：宽度按真实容器量，高度给到视口的 62%，尽量把图显示大
+  const stageEl = document.querySelector('.stage');
+  const rectW = stageEl ? stageEl.getBoundingClientRect().width : 0;
+  const availW = Math.max(240, Math.min(880, (rectW > 40 ? rectW : window.innerWidth - 24)));
+  const maxH = Math.max(300, Math.min(760, Math.round(window.innerHeight * 0.62)));
+  scale = Math.min(availW / img.width, maxH / img.height, 1);
+  cv.width = Math.round(img.width * scale);
+  cv.height = Math.round(img.height * scale);
+  // 明确写死 CSS 尺寸，避免 max-width 与属性高度不一致导致画面被压扁
+  cv.style.width = cv.width + "px";
+  cv.style.height = cv.height + "px";
+  zoom = 1; ox = 0; oy = 0; zoomLabel();
+  $('empty').style.display = 'none';
+  cv.style.display = 'block';
+  $('stageClear').style.display = 'block';
+}
+window.addEventListener("resize", () => {
+  if (img) { fitCanvas(); redraw(); }
+});
+function loadHand(src){
+  handSrc = src;
+  const im = new Image();
+  im.onload = () => {
+    img = im; ellipses = []; sel = -1;
+    fitCanvas(); redraw(); ui();
+    loadEstimate(im, src);
+  };
+  im.src = src;
+}
+function clearHand(){
+  img = null; handSrc = null;
+  ellipses = []; sel = -1; est = [];
+  zoom = 1; ox = 0; oy = 0; zoomLabel();
+  cv.width = 0; cv.height = 0;
+  cv.style.display = 'none';
+  $('empty').style.display = 'block';
+  $('stageClear').style.display = 'none';
+  redraw(); ui(); syncSliders();
+}
+
+/* ---- 估算指甲大小 ---- */
+async function loadEstimate(im, src){
+  est = [];
+  let data = src;
+  if (!data.startsWith('data:')) {
+    // 示例图是 URL，转成 dataURL 再上传
+    const c = document.createElement('canvas');
+    c.width = im.width; c.height = im.height;
+    c.getContext('2d').drawImage(im, 0, 0);
+    data = c.toDataURL('image/jpeg', 0.9);
+  }
+  try {
+    const r = await fetch('/api/estimate', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ hand: data })
+    });
+    const j = await r.json();
+    if (j.ok && Array.isArray(j.nails)) est = j.nails.map(n => ({ ...n, used: false }));
+  } catch { est = []; }
+}
+function nearestEstimate(p){
+  let best = -1, bd = Infinity;
+  est.forEach((n, i) => {
+    if (n.used) return;
+    const d = Math.hypot(n.cx - p.x, n.cy - p.y);
+    if (d < bd) { bd = d; best = i; }
+  });
+  if (best < 0) return null;
+  const n = est[best];
+  const reach = Math.max(n.halfLen * 1.7, 70);
+  return bd <= reach ? best : null;
+}
+$('pickHand').addEventListener('click', () => $('fileHand').click());
+$('fileHand').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const rd = new FileReader(); rd.onload = () => loadHand(rd.result); rd.readAsDataURL(f);
+  e.target.value = '';          // 允许重复选同一个文件
+});
+$('pickRef').addEventListener('click', () => $('fileRef').click());
+$('fileRef').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => { setRef(rd.result); };
+  rd.readAsDataURL(f);
+  e.target.value = '';
+});
+$('stageClear').addEventListener('click', e => {
+  e.stopPropagation();
+  clearHand();
+});
+
+/* ---- 拖拽 / 粘贴 ---- */
+const isImage = f => f && f.type.startsWith('image/');
+const stage = document.querySelector('.stage');
+
+function acceptHand(file){
+  const rd = new FileReader();
+  rd.onload = () => loadHand(rd.result);
+  rd.readAsDataURL(file);
+}
+function acceptRef(file){
+  const rd = new FileReader();
+  rd.onload = () => { setRef(rd.result); };
+  rd.readAsDataURL(file);
+}
+function setRef(dataUrl){
+  refData = dataUrl;
+  const box = $('refBox');
+  $('refThumb').src = dataUrl;
+  box.classList.add('has');
+  $('msg').textContent = '';
+  ui();
+}
+
+/* 款式框：点击选图 / 拖入 / 清空 */
+$('refBox').addEventListener('click', e => {
+  if (e.target.id === 'refClear') return;
+  $('fileRef').click();
+});
+$('refClear').addEventListener('click', e => {
+  e.stopPropagation();
+  refData = null;
+  $('refThumb').removeAttribute('src');
+  $('refBox').classList.remove('has');
+  ui();
+});
+
+/* 款式框也能直接拖入 */
+const refBoxEl = $('refBox');
+refBoxEl.addEventListener('dragenter', e => { e.preventDefault(); refBoxEl.classList.add('over'); });
+refBoxEl.addEventListener('dragover', e => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+refBoxEl.addEventListener('dragleave', () => refBoxEl.classList.remove('over'));
+refBoxEl.addEventListener('drop', e => {
+  e.preventDefault(); e.stopPropagation(); refBoxEl.classList.remove('over');
+  const f = [...e.dataTransfer.files].find(x => x && x.type.startsWith('image/'));
+  if (f) acceptRef(f);
+});
+
+let depth = 0;
+stage.addEventListener('dragenter', e => { e.preventDefault(); depth++; stage.classList.add('over'); });
+stage.addEventListener('dragover', e => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+stage.addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; stage.classList.remove('over'); } });
+stage.addEventListener('drop', e => {
+  e.preventDefault(); e.stopPropagation(); depth = 0; stage.classList.remove('over');
+  const f = [...e.dataTransfer.files].find(isImage); if (f) route(f);
+});
+
+// 页面任意位置：先补手照，再补款式
+function route(file){
+  if (!img) acceptHand(file);
+  else if (!refData) acceptRef(file);
+  else acceptHand(file);
+}
+window.addEventListener('dragover', e => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+window.addEventListener('drop', e => {
+  e.preventDefault(); stage.classList.remove('over'); refBoxEl.classList.remove('over');
+  const f = [...(e.dataTransfer?.files || [])].find(isImage);
+  if (f) route(f);
+});
+document.addEventListener('paste', e => {
+  const item = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith('image/'));
+  if (item) route(item.getAsFile());
+});
+
+/* ---- 坐标 ---- */
+function toImg(ev){
+  const r = cv.getBoundingClientRect();
+  const cx = (ev.clientX - r.left) * (cv.width / r.width);
+  const cy = (ev.clientY - r.top) * (cv.height / r.height);
+  const s = zoom * scale;
+  return { x: (cx - ox) / s, y: (cy - oy) / s };
+}
+/* ---- 甲形（四角圆润的方形甲 / squoval） ---- */
+// cx,cy 中心；halfLen 沿手指方向半长；halfWid 半宽；ang 角度（度）
+function nailPath(c, cx, cy, halfLen, halfWid, ang){
+  const L = halfLen * 2, W = halfWid * 2;
+  const r = Math.min(W * 0.42, L * 0.22);   // 四个角同一半径，两边保持直边
+  const x0 = -L / 2, y0 = -W / 2, x1 = L / 2, y1 = W / 2;
+  c.save();
+  c.translate(cx, cy);
+  c.rotate(ang * Math.PI / 180);
+  c.beginPath();
+  c.moveTo(x0 + r, y0);
+  c.lineTo(x1 - r, y0);
+  c.arcTo(x1, y0, x1, y0 + r, r);
+  c.lineTo(x1, y1 - r);
+  c.arcTo(x1, y1, x1 - r, y1, r);
+  c.lineTo(x0 + r, y1);
+  c.arcTo(x0, y1, x0, y1 - r, r);
+  c.lineTo(x0, y0 + r);
+  c.arcTo(x0, y0, x0 + r, y0, r);
+  c.closePath();
+  c.restore();
+}
+
+function hitTest(p){
+  // 手指点选容差：屏幕约 16px 换算成图片像素，避免点在框边上却新建一个
+  const pad = 16 / Math.max(0.0001, scale * zoom);
+  for (let i = ellipses.length - 1; i >= 0; i--) {
+    const e = ellipses[i], a = -e.ang * Math.PI / 180;
+    const dx = p.x - e.cx, dy = p.y - e.cy;
+    const lx = dx * Math.cos(a) - dy * Math.sin(a);
+    const ly = dx * Math.sin(a) + dy * Math.cos(a);
+    if (Math.abs(lx) <= e.rx * 1.1 + pad && Math.abs(ly) <= e.ry * 1.15 + pad) return i;
+  }
+  return -1;
+}
+
+/* ---- 交互 ---- */
+let panning = null, spaceDown = false;
+
+cv.addEventListener('pointerdown', ev => {
+  if (!img) return;
+  try { cv.setPointerCapture(ev.pointerId); } catch (e) {}
+  // 中键 或 空格+左键 = 平移
+  if (ev.button === 1 || (spaceDown && ev.button === 0)) {
+    ev.preventDefault();
+    panning = { x: ev.clientX, y: ev.clientY, ox, oy };
+    return;
+  }
+  if (ev.button !== 0) return;
+  const p = toImg(ev), hit = hitTest(p);
+  if (hit >= 0) {
+    sel = hit; drag = { i: hit, dx: p.x - ellipses[hit].cx, dy: p.y - ellipses[hit].cy };
+  } else {
+    const k = nearestEstimate(p);
+    if (k !== null) {
+      // 用估算的指甲位置与大小
+      const n = est[k];
+      est[k].used = true;
+      ellipses.push({ cx: n.cx, cy: n.cy, rx: n.halfLen, ry: n.halfWid, ang: n.ang, fromEst: true });
+    } else {
+      const halfLen = img.width * 0.052;
+      ellipses.push({ cx: p.x, cy: p.y, rx: halfLen, ry: halfLen * 0.45, ang: 90 });
+    }
+    sel = ellipses.length - 1; drag = { i: sel, dx: 0, dy: 0 };
+  }
+  syncSliders(); redraw(); ui();
+});
+
+cv.addEventListener('pointermove', ev => {
+  if (panning) {
+    const s = cv.width / cv.getBoundingClientRect().width;
+    ox = panning.ox + (ev.clientX - panning.x) * s;
+    oy = panning.oy + (ev.clientY - panning.y) * s;
+    redraw();
+    return;
+  }
+  if (!drag) return;
+  const p = toImg(ev);
+  ellipses[drag.i].cx = p.x - drag.dx;
+  ellipses[drag.i].cy = p.y - drag.dy;
+  redraw();
+});
+const endDrag = () => { drag = null; panning = null; };
+window.addEventListener('pointerup', endDrag);
+window.addEventListener('pointercancel', endDrag);
+window.addEventListener('blur', endDrag);
+cv.addEventListener('lostpointercapture', endDrag);
+cv.addEventListener('contextmenu', ev => {
+  ev.preventDefault(); if (!img) return;
+  const hit = hitTest(toImg(ev));
+  if (hit >= 0) { ellipses.splice(hit, 1); sel = -1; redraw(); ui(); syncSliders(); }
+});
+
+// 滚轮缩放（以光标为中心）
+cv.addEventListener('wheel', ev => {
+  if (!img) return;
+  ev.preventDefault();
+  const r = cv.getBoundingClientRect();
+  const mx = (ev.clientX - r.left) * (cv.width / r.width);
+  const my = (ev.clientY - r.top) * (cv.height / r.height);
+  zoomAt(mx, my, ev.deltaY < 0 ? 1.12 : 1 / 1.12);
+}, { passive: false });
+
+function zoomAt(mx, my, f){
+  const nz = Math.min(20, Math.max(0.35, zoom * f));
+  if (Math.abs(nz - zoom) < 1e-4) return;
+  ox = mx - (mx - ox) * (nz / zoom);
+  oy = my - (my - oy) * (nz / zoom);
+  zoom = nz;
+  zoomLabel(); redraw();
+}
+function zoomLabel(){ $('zPct').textContent = Math.round(zoom * 100) + '%'; }
+$('zIn').addEventListener('click', () => zoomAt(cv.width / 2, cv.height / 2, 1.4));
+$('zOut').addEventListener('click', () => zoomAt(cv.width / 2, cv.height / 2, 1 / 1.4));
+$('zFit').addEventListener('click', () => { zoom = 1; ox = 0; oy = 0; zoomLabel(); redraw(); });
+
+$('delSel').addEventListener('click', () => {
+  if (sel < 0 || !ellipses[sel]) return;
+  ellipses.splice(sel, 1);
+  sel = -1; drag = null; panning = null;
+  redraw(); ui(); syncSliders();
+});
+
+window.addEventListener('keydown', e => {
+  if (e.code === 'Space' && !e.repeat) { spaceDown = true; cv.style.cursor = 'grab'; }
+});
+window.addEventListener('keyup', e => {
+  if (e.code === 'Space') { spaceDown = false; cv.style.cursor = 'crosshair'; }
+});
+
+/* ---- 滑块 ---- */
+function syncSliders(){
+  const on = sel >= 0 && ellipses[sel];
+  $('tune').classList.toggle('on', !!on);
+  $('delSel').style.display = on ? '' : 'none';
+  if (!on) return;
+  const e = ellipses[sel];
+  // 上限跟着当前框走，保证任何尺寸都能显示、也能继续调大
+  $('len').max = Math.max(500, Math.ceil(e.rx * 1.3));
+  $('wid').max = Math.max(300, Math.ceil(e.ry * 1.3));
+  $('len').value = Math.round(e.rx); $('wid').value = Math.round(e.ry); $('ang').value = Math.round(e.ang);
+  $('vLen').textContent = Math.round(e.rx);
+  $('vWid').textContent = Math.round(e.ry);
+  $('vAng').textContent = Math.round(e.ang) + '°';
+}
+['len','wid','ang'].forEach(id => $(id).addEventListener('input', () => {
+  if (sel < 0) return;
+  const e = ellipses[sel];
+  if (id === 'len') e.rx = +$('len').value;
+  if (id === 'wid') e.ry = +$('wid').value;
+  if (id === 'ang') e.ang = +$('ang').value;
+  syncSliders(); redraw();
+}));
+
+/* ---- 绘制 ---- */
+function redraw(){
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  const s = zoom * scale;                 // 视图 × 适配
+  ctx.setTransform(s, 0, 0, s, ox, oy);
+  if (img) ctx.drawImage(img, 0, 0);
+  ellipses.forEach((e, i) => {
+    nailPath(ctx, e.cx, e.cy, e.rx, e.ry, e.ang);
+    ctx.strokeStyle = i === sel ? '#b06a5e' : 'rgba(0,0,0,.45)';
+    ctx.lineWidth = (i === sel ? 2.4 : 1.7) / s;
+    ctx.stroke();
+    ctx.fillStyle = i === sel ? 'rgba(176,106,94,.16)' : 'rgba(0,0,0,.07)';
+    ctx.fill();
+  });
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+}
+
+function ui(){
+  const n = ellipses.length;
+  $('save').disabled = !(img && n);
+  $('gen').disabled = !(img && n && refData);
+}
+
+/* ---- 遮罩 ---- */
+function buildMask(){
+  const m = document.createElement('canvas');
+  m.width = img.width; m.height = img.height;
+  const c = m.getContext('2d');
+  c.fillStyle = '#000'; c.fillRect(0, 0, m.width, m.height);
+  c.fillStyle = '#fff';
+  ellipses.forEach(e => { nailPath(c, e.cx, e.cy, e.rx, e.ry, e.ang); c.fill(); });
+  return m;
+}
+
+$('save').addEventListener('click', async () => {
+  const m = buildMask();
+  const hc = document.createElement('canvas');
+  hc.width = img.width; hc.height = img.height;
+  hc.getContext('2d').drawImage(img, 0, 0);
+  $('msg').textContent = '保存中';
+  try {
+    const r = await fetch('/api/label', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ hand: hc.toDataURL('image/jpeg', 0.95), mask: m.toDataURL('image/png'), n: ellipses.length })
+    });
+    const j = await r.json();
+    $('msg').textContent = j.ok ? '已导出 ' + j.name : ('失败：' + j.error);
+    $('msg').className = j.ok ? 'msg ok' : 'msg';
+  } catch (e) { $('msg').textContent = '失败：' + e.message; }
+});
+
+/* ---- 生成 ---- */
+$('gen').addEventListener('click', async () => {
+  if (!img || !refData) return;
+  const m = buildMask();
+  const hc = document.createElement('canvas');
+  hc.width = img.width; hc.height = img.height;
+  hc.getContext('2d').drawImage(img, 0, 0);
+  $('gen').disabled = true;
+  $('out').classList.remove('on');
+  $('msg').textContent = '生成中';
+  try {
+    const r = await fetch('/api/generate-manual', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ hand: hc.toDataURL('image/jpeg', 0.95), mask: m.toDataURL('image/png'), ref: refData, k: Number($('lenSel').value), nails: ellipses.map(e => ({ cx: e.cx, cy: e.cy, rx: e.rx, ry: e.ry, ang: e.ang })) })
+    });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || '提交失败');
+    const id = j.id, t0 = Date.now();
+    while (Date.now() - t0 < 300000) {
+      await new Promise(s => setTimeout(s, 2500));
+      const st = await (await fetch('/api/status?id=' + id)).json();
+      $('msg').textContent = st.msg || st.state;
+      if (st.state === 'done') {
+        const src = '/api/img?id=' + id + '&name=final.png&t=' + Date.now();
+        $('result').src = src;
+        const dl = $('dl');
+        dl.href = src;
+        dl.setAttribute('download', '试甲_' + id.slice(0, 6) + '.png');
+        $('out').classList.add('on');
+        $('msg').textContent = '';
+        $('msg').className = 'msg';
+        break;
+      }
+      if (st.state === 'error') throw new Error(st.msg);
+    }
+  } catch (e) { $('msg').textContent = e.message; }
+  finally { $('gen').disabled = false; }
+});
+
+ui();
+</script>
+</body>
+</html>

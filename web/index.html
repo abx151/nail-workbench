@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>试甲</title>
+<link rel="manifest" href="/manifest.webmanifest" />
+<meta name="theme-color" content="#f6efea" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="试甲" />
+<script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+  }
+</script>
+<style>
+  :root{
+    --bg:#fff; --ink:#1d1d1f; --sub:#86868b; --line:#e6e6e8;
+    --accent:#b06a5e; --ok:#3f7d5a;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font:15px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:620px;margin:0 auto;padding:28px 20px 80px}
+
+  /* 顶栏 */
+  header{display:flex;align-items:center;justify-content:space-between;margin-bottom:36px}
+  h1{font-size:17px;font-weight:600;margin:0;letter-spacing:.2px}
+  .nav{display:flex;align-items:center;gap:18px;font-size:13px}
+  .nav a{color:var(--sub);text-decoration:none}
+  .nav a:hover{color:var(--ink)}
+  .engine{display:flex;align-items:center;gap:6px;color:var(--sub)}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--ok)}
+  .dot.off{background:#c9a227}
+
+  /* 素材 */
+  .slots{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:22px}
+  .slot{
+    position:relative;aspect-ratio:3/4;border:1px solid var(--line);border-radius:14px;
+    display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:13px;
+    cursor:pointer;overflow:hidden;transition:border-color .15s;
+  }
+  .slot:hover{border-color:#c9c9cc}
+  .slot.over{border-color:var(--accent);background:#fdf9f8}
+  .slot.has{border-color:transparent}
+  body.dragging .slot:not(.has){border-color:#d6d6d9;background:#fcfcfc}
+  .slot img{width:100%;height:100%;object-fit:cover;display:block}
+  .slot .x{
+    position:absolute;top:8px;right:8px;width:22px;height:22px;border-radius:50%;
+    background:rgba(0,0,0,.45);color:#fff;font-size:13px;line-height:22px;text-align:center;
+    opacity:0;transition:opacity .15s;
+  }
+  .slot.has:hover .x{opacity:1}
+
+  /* 类型选择 */
+  .sel{
+    width:100%;padding:11px 14px;border:1px solid var(--line);border-radius:10px;
+    background:#fff;color:var(--ink);font:inherit;font-size:14px;margin-bottom:6px;
+    appearance:none;background-image:linear-gradient(45deg,transparent 50%,#999 50%),linear-gradient(135deg,#999 50%,transparent 50%);
+    background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;
+    background-size:5px 5px,5px 5px;background-repeat:no-repeat;
+  }
+  .sel:focus{outline:none;border-color:#c9c9cc}
+  .row2{display:flex;gap:8px;margin-bottom:6px}
+  .row2 .sel:first-child{flex:2}
+  .row2 .sel:last-child{flex:1}
+  .autoline{font-size:12px;color:var(--sub);min-height:18px;margin:2px 0 6px}
+  .autoline a{color:var(--accent);text-decoration:none;cursor:pointer}
+
+  /* 材质开关 */
+  .mods{display:flex;gap:14px;margin:10px 0 4px;font-size:13px;color:var(--sub)}
+  .mods label{display:flex;align-items:center;gap:6px;cursor:pointer}
+  .mods input{accent-color:#b06a5e}
+
+  /* 高级项 */
+  .adv{border-top:1px solid var(--line);padding-top:14px;margin-bottom:18px}
+  .adv summary{
+    font-size:13px;color:var(--sub);cursor:pointer;list-style:none;
+    display:flex;align-items:center;justify-content:space-between;
+  }
+  .adv summary::-webkit-details-marker{display:none}
+  .adv summary::after{content:"›";transform:rotate(90deg);font-size:15px}
+  .adv[open] summary::after{transform:rotate(-90deg)}
+  .adv .body{padding-top:14px}
+  textarea{
+    width:100%;min-height:120px;border:1px solid var(--line);border-radius:10px;padding:12px;
+    font:13px/1.65 inherit;resize:vertical;color:var(--ink);background:#fff;
+  }
+  .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .tags span{
+    font-size:12px;padding:5px 10px;border-radius:20px;border:1px solid var(--line);
+    color:var(--sub);cursor:pointer;user-select:none;
+  }
+  .tags span.on{background:#f4efee;border-color:#e2d5d2;color:var(--accent)}
+
+  /* 主按钮 */
+  .go{
+    width:100%;padding:15px;border:0;border-radius:12px;background:var(--ink);color:#fff;
+    font:inherit;font-size:15px;font-weight:500;cursor:pointer;
+  }
+  .go:disabled{background:#d8d8da;cursor:default}
+  .status{margin-top:12px;font-size:13px;color:var(--sub);text-align:center;min-height:18px}
+
+  /* 结果 */
+  .result{display:none;margin-top:34px}
+  .result.on{display:block}
+  .pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .pair figure{margin:0}
+  .pair img{width:100%;border-radius:12px;display:block;background:#fafafa}
+  .pair figcaption{font-size:12px;color:var(--sub);text-align:center;margin-top:8px}
+  .rep{font-size:12px;color:var(--sub);text-align:center;margin-top:16px}
+  .dl{
+    display:block;text-align:center;margin-top:0;padding:12px;border:1px solid var(--line);
+    border-radius:10px;color:var(--ink);text-decoration:none;font-size:14px;
+  }
+  .dl:hover{background:#fafafa}
+  .acts{display:flex;gap:8px;margin-top:18px}
+  .acts .dl{flex:1}
+  .btn.ghost{
+    padding:12px 20px;border:1px solid var(--line);border-radius:10px;background:#fff;
+    color:var(--ink);font:inherit;font-size:14px;cursor:pointer;
+  }
+  .btn.ghost:hover{background:#fafafa}
+  .btn.ghost:disabled{color:#c9c9cc;cursor:default}
+
+  /* key */
+  .keyrow{display:flex;gap:8px}
+  .keyrow input{
+    flex:1;border:1px solid var(--line);border-radius:9px;padding:10px 12px;font:13px inherit;
+  }
+  .keyrow button{
+    padding:10px 16px;border:0;border-radius:9px;background:var(--ink);color:#fff;font:13px inherit;cursor:pointer;
+  }
+  @media (max-width:520px){
+    .slots,.pair{grid-template-columns:1fr}
+    .slot{aspect-ratio:4/3}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>自动出图</h1>
+    <nav class="nav">
+      <a href="/">手动点选</a>
+    </nav>
+  </header>
+
+  <div class="slots">
+    <label class="slot" id="zHand" data-k="hand">
+      <span>手照</span>
+      <span class="x" data-clear="hand">×</span>
+      <input type="file" accept="image/*" hidden />
+    </label>
+    <label class="slot" id="zRef" data-k="ref">
+      <span id="refLabel">款式</span>
+      <span class="x" data-clear="ref">×</span>
+      <input type="file" accept="image/*" hidden />
+    </label>
+  </div>
+
+  <div class="row2"></div>
+
+  <div class="autoline" id="autoLine"></div>
+
+  <textarea id="prompt" hidden></textarea>
+
+  <details class="adv" id="keyAdv" style="display:none">
+    <summary>Key</summary>
+    <div class="body">
+      <div class="keyrow">
+        <input id="arkKey" type="text" placeholder="火山方舟 API Key" />
+        <button id="saveKey">保存</button>
+      </div>
+    </div>
+  </details>
+
+  <button class="go" id="go" disabled>生成</button>
+  <div class="status" id="status"></div>
+
+  <div class="result" id="result">
+    <div class="pair">
+      <figure><img id="imgOrig" /><figcaption>原图</figcaption></figure>
+      <figure><img id="imgFinal" /><figcaption id="capFinal">成品</figcaption></figure>
+    </div>
+    <div class="rep" id="rep"></div>
+    <div class="acts">
+      <a class="dl" id="dl" download="tryon.png">下载</a>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const state = { hand: null, ref: null, type: "auto", decor: "none", finish: "gloss" };
+
+/* 提示词：精简骨架 + 每类一句关键描述 */
+const HEAD = `图1 是顾客的手，图2 是要做的美甲款式（单甲特写）。
+
+把图2 的美甲完整做到图1 的手指上，五片都要做：甲型、长度、底色、图案、材质全部以图2 为准。
+甲面与甲床的比例关系按图2 等比还原，不要自行加长或缩短。背景保持原样。
+`;
+const TAIL = `\n不要加图2 没有的装饰。`;
+
+const CLASSES = {
+  solid:     ["纯色实色",   "底色是单一不透明实色，色相和明度与图2 一致；不要加深、不要提亮、不要变成别的颜色。"],
+  jelly:     ["果冻透色",   "底色是半透明胶，能看见甲床的粉色，通透程度与图2 一致；不要涂成不透明实色。"],
+  gradient:  ["渐变 / 极光", "同一片甲上有颜色过渡，过渡方向、深浅范围和分界位置完全照图2，不要自行决定方向。"],
+  marble:    ["晕染",       "多色以不规则的云雾状交融，纹理走向和疏密照图2。"],
+  french:    ["法式",       "甲尖有一条对比色边，边的宽度、弧度和位置照图2，五片一致。"],
+  handpaint: ["手绘装饰",   "甲面有手绘图案，图案内容、位置和线条粗细照图2；不要糊成色块。"],
+  decor3d:   ["贴钻 / 立体", "甲面有立体装饰，是凸起的实物、有自己的阴影；出现在图2 出现的那几片甲上，数量和大小照图2，其余甲面保持素色。"],
+  cateye:    ["猫眼",       "甲面有一条会移动的光带（猫眼），方向、宽度和明暗照图2。"],
+  chrome:    ["镜面金属",   "整片是镜面金属，反射强度和明暗变化照图2；不是一片白色高光。"],
+  matte:     ["磨砂",       "甲面是哑光磨砂质地：表面没有任何高光点，柔和不反光。"],
+  glitter:   ["闪粉 / 珠光", "甲面是密集的颗粒亮片，颗粒大小、密度和亮度照图2；不是灰色哑光。"],
+};
+
+const DECOR = {
+  none: "",
+  drill: "甲面点缀水钻/珍珠/金属片，只出现在图2 出现的那几根手指上，数量大小与图2 一致。",
+  art3d: "甲面有立体装饰，是凸起的实物、有自己的阴影，只出现在图2 出现的那几根手指上。",
+};
+
+function buildPrompt(){
+  const k = CLASSES[state.type] ? state.type : null;
+  const matte = "";
+  const keyLine = k ? "\n" + CLASSES[k][1] : "";
+  const decorLine = state.decor && DECOR[state.decor] ? "\n" + DECOR[state.decor] : "";
+  return HEAD + keyLine + decorLine + matte + "\n" + TAIL;
+}
+async function autoClassify(dataUrl){
+  const line = document.getElementById("autoLine");
+  line.textContent = "识别中…";
+  try {
+    const r = await fetch("/api/classify", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ref: dataUrl })
+    });
+    const j = await r.json();
+    if (!j.ok) { line.textContent = j.note || "暂无法自动识别"; return; }
+    const label = CLASSES[j.type] ? CLASSES[j.type][0] : j.type;
+    const fin = j.finish === "matte" ? "磨砂" : "亮面";
+    const decoLabel = { none: "", drill: " · 贴钻", art3d: " · 立体装饰" }[j.decor] || "";
+    if (j.vision) {
+      selectClass(j.type, j.finish, j.decor);
+      line.textContent = "自动识别：" + label + decoLabel + " · " + fin + "（可改）";
+    } else {
+      line.innerHTML = "建议：" + label + decoLabel + " · " + fin + '　<a id="applyAuto">应用</a>';
+      const a = document.getElementById("applyAuto");
+      if (a) a.onclick = () => { selectClass(j.type, j.finish, j.decor); line.textContent = "已按建议设置（可改）"; };
+    }
+  } catch (e) { line.textContent = "识别失败"; }
+}
+function selectClass(type, finish, decor){
+  state.finish = finish === "matte" ? "matte" : "gloss";
+  state.decor = decor && DECOR[decor] !== undefined ? decor : "none";
+  document.getElementById("prompt").dataset.edited = "";
+  syncPrompt();
+}
+
+/* 显示真正发给模型的提示词（来自 prompts/hole3.txt），不再用前端拼的那份 */
+let REAL_PROMPT = "";
+async function loadRealPrompt(){
+  try {
+    const r = await fetch("/api/prompt");
+    const j = await r.json();
+    if (j.ok && j.direct) { REAL_PROMPT = j.direct; $("prompt").value = REAL_PROMPT; }
+  } catch {}
+}
+loadRealPrompt();
+
+function syncPrompt(){ if (REAL_PROMPT) { $("prompt").value = REAL_PROMPT; return; } $("prompt").value = buildPrompt(); }
+
+$("prompt").addEventListener("input", () => $("prompt").dataset.edited = "1");
+
+syncPrompt();
+
+/* 素材 */
+const isImage = f => f && f.type.startsWith("image/");
+
+function bindSlot(id){
+  const z = $(id), input = z.querySelector("input");
+  input.addEventListener("change", () => { if (input.files[0]) setSlot(z, input.files[0]); });
+
+  let depth = 0;
+  z.addEventListener("dragenter", e => { e.preventDefault(); depth++; z.classList.add("over"); });
+  z.addEventListener("dragover", e => { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; });
+  z.addEventListener("dragleave", () => { if (--depth <= 0) { depth = 0; z.classList.remove("over"); } });
+  z.addEventListener("drop", e => {
+    e.preventDefault(); e.stopPropagation(); depth = 0; z.classList.remove("over");
+    const f = [...e.dataTransfer.files].find(isImage); if (f) setSlot(z, f);
+  });
+
+  z.querySelector(".x").addEventListener("click", e => {
+    e.preventDefault(); e.stopPropagation();
+    state[z.dataset.k] = null;
+    z.classList.remove("has");
+    z.querySelector("img")?.remove();
+    z.querySelector("span:first-child").style.display = "";
+    $("go").disabled = !(state.hand && state.ref);
+  });
+}
+
+function setSlot(zone, file){
+  const rd = new FileReader();
+  rd.onload = () => {
+    state[zone.dataset.k] = rd.result;
+    zone.classList.add("has");
+    zone.querySelector("span:first-child").style.display = "none";
+    let img = zone.querySelector("img");
+    if (!img) { img = document.createElement("img"); zone.appendChild(img); }
+    img.src = rd.result;
+    $("go").disabled = !(state.hand && state.ref);
+    if (zone.dataset.k === "ref") autoClassify(rd.result);
+  };
+  rd.readAsDataURL(file);
+}
+bindSlot("zHand"); bindSlot("zRef");
+
+/* 兜底：拖到页面任何位置都能接收 */
+const firstEmpty = () => (!state.hand ? $("zHand") : (!state.ref ? $("zRef") : null));
+window.addEventListener("dragover", e => { e.preventDefault(); document.body.classList.add("dragging"); });
+window.addEventListener("dragleave", e => { if (!e.relatedTarget) document.body.classList.remove("dragging"); });
+window.addEventListener("drop", e => {
+  e.preventDefault();
+  document.body.classList.remove("dragging");
+  const f = [...(e.dataTransfer?.files || [])].find(isImage);
+  if (!f) return;
+  const z = e.target.closest(".slot") || firstEmpty();
+  if (z) setSlot(z, f);
+});
+
+/* 粘贴 */
+document.addEventListener("paste", e => {
+  const item = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith("image/"));
+  if (!item) return;
+  const z = firstEmpty();
+  if (z) setSlot(z, item.getAsFile());
+});
+
+/* 引擎：只判断是否需要显示填 Key 的面板，界面不再显示引擎名 */
+fetch("/api/config").then(r => r.json()).then(c => {
+  const ok = c.engine === "ark";
+  $("keyAdv").style.display = ok ? "none" : "";
+}).catch(() => {});
+
+$("saveKey").addEventListener("click", async () => {
+  const k = $("arkKey").value.trim(); if (!k) return;
+  const b = $("saveKey"); b.disabled = true; b.textContent = "保存中";
+  try {
+    const r = await fetch("/api/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ apiKey: k }) });
+    const j = await r.json();
+    b.textContent = j.hasKey ? "已保存" : "失败";
+    if (j.hasKey) location.reload();
+  } catch { b.textContent = "失败"; b.disabled = false; }
+});
+
+/* 生成 */
+$("go").addEventListener("click", async () => {
+  const btn = $("go");
+  btn.disabled = true;
+  $("status").textContent = "生成中";
+  $("result").classList.remove("on");
+  try {
+    const r = await fetch("/api/generate", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ hand: state.hand, ref: state.ref, prompt: $("prompt").value, mode: "direct" })
+    });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || "提交失败");
+    poll(j.id);
+  } catch (e) {
+    $("status").textContent = e.message;
+    btn.disabled = false;
+  }
+});
+
+async function poll(id){
+  const t0 = Date.now();
+  while (Date.now() - t0 < 8 * 60 * 1000) {
+    await new Promise(r => setTimeout(r, 2500));
+    const j = await (await fetch("/api/status?id=" + id)).json();
+    $("status").textContent = j.msg || j.state;
+    if (j.state === "done") { show(id, j); return; }
+    if (j.state === "error") { $("status").textContent = j.msg; $("go").disabled = false; return; }
+  }
+  $("status").textContent = "超时";
+  $("go").disabled = false;
+}
+
+function show(id, j){
+  $("imgOrig").src = "/api/img?id=" + id + "&name=hand.jpg";
+  $("imgFinal").src = "/api/img?id=" + id + "&name=final.png&t=" + Date.now();
+  $("dl").href = "/api/img?id=" + id + "&name=final.png";
+  $("capFinal").textContent = j.composed ? "成品 · 只贴甲面" : "成品";
+  const c = j.colormatch;
+  $("rep").textContent = c && c.after
+    ? `肤色偏差 ΔL ${c.after.dL > 0 ? "+" : ""}${c.after.dL} · ΔS ${c.after.dS}`
+    : "";
+  $("result").classList.add("on");
+  $("status").textContent = "";
+  $("go").disabled = false;
+  $("result").scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+</script>
+</body>
+</html>
