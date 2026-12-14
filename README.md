@@ -19,8 +19,6 @@
 
 ![手动点选 · 空状态](docs/showcase/ui-manual-empty.jpg)
 
-![手动点选 · 调好 5 个甲面框 + 款式参考（酒红）](docs/showcase/ui-manual-red.jpg)
-
 ![手动点选 · 另一组款式（浅蓝）](docs/showcase/ui-manual-blue.jpg)
 
 > 自动出图页在右上角「自动出图」（`/direct`）：只传手照 + 款式参考，不点选甲面。
